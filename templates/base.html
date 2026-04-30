@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ИТК Analytics{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-dark: #1341b5;
+            --accent: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f0f4ff;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --sidebar-w: 240px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+        }
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: var(--sidebar-w);
+            height: 100vh;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            overflow-y: auto;
+        }
+        .sidebar-logo {
+            padding: 24px 20px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .sidebar-logo .brand {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+        .sidebar-logo .sub {
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+            margin-top: 2px;
+        }
+        .sidebar-nav {
+            padding: 16px 12px;
+            flex: 1;
+        }
+        .sidebar-nav .nav-section {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.3);
+            padding: 12px 8px 6px;
+        }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            color: rgba(255,255,255,0.65);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 500;
+            margin-bottom: 2px;
+            transition: all 0.15s;
+        }
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+        }
+        .sidebar-nav a.active {
+            background: var(--primary);
+            color: #fff;
+        }
+        .sidebar-nav a i { font-size: 16px; width: 20px; text-align: center; }
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .sidebar-footer .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        .sidebar-footer .avatar {
+            width: 32px; height: 32px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+            color: #fff;
+            font-weight: 700;
+        }
+        /* Main content */
+        .main-wrap {
+            margin-left: var(--sidebar-w);
+            min-height: 100vh;
+        }
+        .topbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .topbar .page-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .topbar .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .page-content {
+            padding: 28px;
+        }
+        /* Cards */
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .card-header-clean {
+            padding: 18px 20px 0;
+        }
+        .card-title-sm {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        /* Stat cards */
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-card .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-card .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.1;
+            margin: 6px 0 4px;
+        }
+        .stat-card .stat-sub {
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .stat-card .stat-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        /* Badges */
+        .badge-positive { background: #d1fae5; color: #065f46; font-size: 11px; }
+        .badge-negative { background: #fee2e2; color: #991b1b; font-size: 11px; }
+        .badge-neutral { background: #e0f2fe; color: #075985; font-size: 11px; }
+        .badge-suspicious { background: #fef3c7; color: #92400e; font-size: 11px; }
+        .priority-high { color: var(--danger); font-weight: 700; }
+        .priority-medium { color: var(--warning); font-weight: 600; }
+        .priority-low { color: var(--success); font-weight: 600; }
+        /* Charts */
+        .chart-wrap { position: relative; }
+        /* Review cards */
+        .review-item {
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .review-item:last-child { border-bottom: none; }
+        .review-author { font-weight: 700; font-size: 13px; }
+        .review-source {
+            font-size: 11px;
+            background: #f1f5f9;
+            color: var(--muted);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .review-text { font-size: 13px; color: #334155; margin: 6px 0; line-height: 1.5; }
+        .stars { color: #f59e0b; font-size: 13px; }
+        /* Comparison table */
+        .compare-table th {
+            background: #f8fafc;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+        .compare-table td { font-size: 13px; vertical-align: middle; }
+        .better { color: var(--success); font-weight: 700; }
+        .worse { color: var(--danger); font-weight: 600; }
+        /* Improvement cards */
+        .improvement-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            background: #fff;
+        }
+        .improvement-card.done { opacity: 0.5; }
+        .improvement-card .imp-title { font-weight: 700; font-size: 14px; }
+        .improvement-card .imp-desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+        /* Instagram grid */
+        .ig-post {
+            background: linear-gradient(135deg, #f8fafc, #e0f2fe);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            height: 100%;
+        }
+        .ig-post .ig-cap { font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 10px; }
+        .ig-post .ig-stats { display: flex; gap: 16px; }
+        .ig-post .ig-stat { font-size: 13px; color: var(--muted); font-weight: 600; }
+        .ig-post .ig-stat i { color: var(--primary); }
+        /* Section header */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+        }
+        /* Tabs */
+        .nav-tabs .nav-link {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 8px 16px;
+        }
+        .nav-tabs .nav-link.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: none;
+        }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="brand">ИТК Analytics</div>
+        <div class="sub">Инновационно-технический колледж</div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section">Главное</div>
+        <a href="/" class="{% block nav_dashboard %}{% endblock %}">
+            <i class="bi bi-grid-1x2-fill"></i> Дашборд
+        </a>
+        <a href="/admin/" target="_blank">
+            <i class="bi bi-database-gear"></i> Управление данными
+        </a>
+        <div class="nav-section">Разделы</div>
+        <a href="#section-overview" onclick="scrollTo('section-overview')">
+            <i class="bi bi-bar-chart-fill"></i> Обзор отзывов
+        </a>
+        <a href="#section-instagram">
+            <i class="bi bi-instagram"></i> Instagram
+        </a>
+        <a href="#section-compare">
+            <i class="bi bi-arrow-left-right"></i> Сравнение
+        </a>
+        <a href="#section-improvements">
+            <i class="bi bi-lightbulb-fill"></i> Рекомендации
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        {% if user.is_authenticated %}
+        <div class="user-info">
+            <div class="avatar">{{ user.username|first|upper }}</div>
+            <span>{{ user.username }}</span>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="btn btn-sm w-100" style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);border:none;font-size:12px;font-weight:600;">
+                <i class="bi bi-box-arrow-left me-1"></i> Выйти
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</aside>
+
+<!-- Main -->
+<div class="main-wrap">
+    <div class="topbar">
+        <div class="page-title">{% block page_title %}Дашборд{% endblock %}</div>
+        <div class="topbar-right">
+            <span style="font-size:12px;color:var(--muted);">Алматы, Казахстан</span>
+            <a href="/admin/" class="btn btn-sm" style="background:var(--primary);color:#fff;font-size:12px;font-weight:600;border-radius:8px;padding:6px 14px;">
+                <i class="bi bi-gear-fill me-1"></i>Админ
+            </a>
+        </div>
+    </div>
+    <div class="page-content">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function scrollTo(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+</script>
+</body>
+</html>

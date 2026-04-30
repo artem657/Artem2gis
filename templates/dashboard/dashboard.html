@@ -1,0 +1,639 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — ИТК Analytics{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Аналитика отзывов ИТК{% endblock %}
+
+{% block content %}
+
+<!-- ========== KPI CARDS ========== -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Всего отзывов</div>
+                    <div class="stat-value">{{ itk_total }}</div>
+                    <div class="stat-sub">По всем источникам</div>
+                </div>
+                <div class="stat-icon" style="background:#eff6ff;">
+                    <i class="bi bi-chat-square-text-fill" style="color:#1a56db;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Позитивных</div>
+                    <div class="stat-value" style="color:#10b981;">{{ itk_positive }}</div>
+                    <div class="stat-sub">
+                        {% if itk_total %}{{ itk_positive|floatformat:0 }} из {{ itk_total }}{% endif %}
+                    </div>
+                </div>
+                <div class="stat-icon" style="background:#d1fae5;">
+                    <i class="bi bi-emoji-smile-fill" style="color:#10b981;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Негативных</div>
+                    <div class="stat-value" style="color:#ef4444;">{{ itk_negative }}</div>
+                    <div class="stat-sub">Требуют ответа</div>
+                </div>
+                <div class="stat-icon" style="background:#fee2e2;">
+                    <i class="bi bi-emoji-frown-fill" style="color:#ef4444;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Средняя оценка</div>
+                    <div class="stat-value" style="color:#f59e0b;">{{ itk_avg_rating }}</div>
+                    <div class="stat-sub">из 5.0 ★</div>
+                </div>
+                <div class="stat-icon" style="background:#fef3c7;">
+                    <i class="bi bi-star-fill" style="color:#f59e0b;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== CHARTS ROW 1 ========== -->
+<div id="section-overview" style="scroll-margin-top:80px;"></div>
+<div class="row g-3 mb-4">
+    <!-- Sentiment by source -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="section-header">
+                    <div class="section-title">Тональность отзывов по источникам</div>
+                    <span class="badge" style="background:#eff6ff;color:#1a56db;font-size:11px;">ИТК</span>
+                </div>
+                <div class="chart-wrap" style="height:260px;">
+                    <canvas id="sentimentBySourceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Doughnut overall -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="section-title mb-3">Общая тональность</div>
+                <div class="chart-wrap" style="height:200px;">
+                    <canvas id="overallSentimentChart"></canvas>
+                </div>
+                <div class="mt-3 d-flex flex-column gap-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span style="font-size:13px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10b981;margin-right:6px;"></span>Позитивные</span>
+                        <span class="badge badge-positive px-2 py-1">{{ itk_positive }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span style="font-size:13px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-right:6px;"></span>Негативные</span>
+                        <span class="badge badge-negative px-2 py-1">{{ itk_negative }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span style="font-size:13px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#0ea5e9;margin-right:6px;"></span>Нейтральные</span>
+                        <span class="badge badge-neutral px-2 py-1">{{ itk_neutral }}</span>
+                    </div>
+                    {% if itk_suspicious > 0 %}
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span style="font-size:13px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:6px;"></span>Подозрительные</span>
+                        <span class="badge badge-suspicious px-2 py-1">{{ itk_suspicious }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== CHARTS ROW 2 ========== -->
+<div class="row g-3 mb-4">
+    <!-- Category ratings -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="section-title mb-3">Оценки по категориям (ИТК)</div>
+                <div class="chart-wrap" style="height:240px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Category breakdown info -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="section-title mb-3">Ключевые инсайты по категориям</div>
+                <div class="d-flex flex-column gap-2">
+                    <div style="background:#d1fae5;border-radius:10px;padding:12px 16px;">
+                        <div style="font-weight:700;font-size:13px;color:#065f46;">🏆 Преподаватели — сильнейшая сторона</div>
+                        <div style="font-size:12px;color:#047857;margin-top:3px;">Назгуль Сарсембекова, Райкуль Кайнарбайкызы, Арайлым Жумагалиевна — постоянно упоминаются позитивно. Отсутствие коррупции.</div>
+                    </div>
+                    <div style="background:#fef3c7;border-radius:10px;padding:12px 16px;">
+                        <div style="font-weight:700;font-size:13px;color:#92400e;">⚡ Инфраструктура — главная проблема</div>
+                        <div style="font-size:12px;color:#b45309;margin-top:3px;">Отсутствие столовой, теснота, старые окна, прохлада зимой — наиболее частые жалобы.</div>
+                    </div>
+                    <div style="background:#eff6ff;border-radius:10px;padding:12px 16px;">
+                        <div style="font-weight:700;font-size:13px;color:#1e40af;">💰 Стоимость — конкурентное преимущество</div>
+                        <div style="font-size:12px;color:#1d4ed8;margin-top:3px;">Многие отмечают доступную цену обучения по сравнению с другими колледжами Алматы.</div>
+                    </div>
+                    <div style="background:#fce7f3;border-radius:10px;padding:12px 16px;">
+                        <div style="font-weight:700;font-size:13px;color:#9d174d;">⚠️ Подозрительные отзывы: {{ itk_suspicious }} шт.</div>
+                        <div style="font-size:12px;color:#be185d;margin-top:3px;">Однотипные без деталей, оставлены одним днём. Вероятная накрутка в период приёма.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== INSTAGRAM ========== -->
+<div id="section-instagram" style="scroll-margin-top:80px;"></div>
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="section-header">
+                    <div class="section-title"><i class="bi bi-instagram me-2" style="color:#e1306c;"></i>Instagram аналитика</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-8">
+                        <div class="chart-wrap" style="height:220px;">
+                            <canvas id="igActivityChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="section-title mb-3" style="font-size:13px;">Популярные публикации</div>
+                        <div class="d-flex flex-column gap-2" style="max-height:220px;overflow-y:auto;">
+                            {% for post in popular_posts %}
+                            <div class="ig-post">
+                                <div class="ig-cap">{{ post.caption|truncatechars:90 }}</div>
+                                <div class="ig-stats">
+                                    <div class="ig-stat"><i class="bi bi-heart-fill"></i> {{ post.likes }}</div>
+                                    <div class="ig-stat"><i class="bi bi-chat-fill"></i> {{ post.comments }}</div>
+                                    <div class="ig-stat" style="font-size:11px;color:#10b981;">ER: {{ post.engagement_rate }}%</div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div style="font-size:13px;color:var(--muted);">Нет данных о публикациях</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Instagram top posts grid -->
+<div class="row g-3 mb-4">
+    {% for post in itk_posts %}
+    <div class="col-md-4">
+        <div class="ig-post">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);"></div>
+                <span style="font-weight:700;font-size:13px;">itk_almaty</span>
+                {% if post.is_popular %}<span style="font-size:10px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:20px;font-weight:700;">🔥 Топ</span>{% endif %}
+            </div>
+            <div class="ig-cap">{{ post.caption|truncatechars:100 }}</div>
+            <div class="ig-stats">
+                <div class="ig-stat"><i class="bi bi-heart-fill"></i> {{ post.likes }}</div>
+                <div class="ig-stat"><i class="bi bi-chat-fill"></i> {{ post.comments }}</div>
+                <div class="ig-stat" style="font-size:11px;">{{ post.date }}</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ========== COMPARISON ========== -->
+<div id="section-compare" style="scroll-margin-top:80px;"></div>
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="section-header">
+                    <div class="section-title"><i class="bi bi-arrow-left-right me-2"></i>Сравнение: ИТК vs КАЗГАСА</div>
+                </div>
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <div class="chart-wrap" style="height:280px;">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <table class="table compare-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Критерий</th>
+                                    <th class="text-center">ИТК</th>
+                                    <th class="text-center">КАЗГАСА</th>
+                                    <th class="text-center">Победитель</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Преподаватели</strong></td>
+                                    <td class="text-center better">4.5 ★</td>
+                                    <td class="text-center">3.5 ★</td>
+                                    <td class="text-center"><span class="badge" style="background:#d1fae5;color:#065f46;">ИТК ✓</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Инфраструктура</strong></td>
+                                    <td class="text-center worse">3.2 ★</td>
+                                    <td class="text-center">3.4 ★</td>
+                                    <td class="text-center"><span class="badge" style="background:#fef3c7;color:#92400e;">≈ Равно</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Атмосфера</strong></td>
+                                    <td class="text-center better">4.3 ★</td>
+                                    <td class="text-center">3.8 ★</td>
+                                    <td class="text-center"><span class="badge" style="background:#d1fae5;color:#065f46;">ИТК ✓</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Масштаб</strong></td>
+                                    <td class="text-center worse">3.0 ★</td>
+                                    <td class="text-center better">4.5 ★</td>
+                                    <td class="text-center"><span class="badge" style="background:#eff6ff;color:#1e40af;">КАЗГАСА ✓</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Цена обучения</strong></td>
+                                    <td class="text-center better">4.4 ★</td>
+                                    <td class="text-center">3.2 ★</td>
+                                    <td class="text-center"><span class="badge" style="background:#d1fae5;color:#065f46;">ИТК ✓</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Студ. жизнь</strong></td>
+                                    <td class="text-center">4.0 ★</td>
+                                    <td class="text-center better">4.2 ★</td>
+                                    <td class="text-center"><span class="badge" style="background:#eff6ff;color:#1e40af;">КАЗГАСА ✓</span></td>
+                                </tr>
+                                <tr style="background:#f8fafc;">
+                                    <td><strong>Итоговая оценка</strong></td>
+                                    <td class="text-center better" style="font-size:16px;font-weight:800;">{{ itk_avg_rating }} ★</td>
+                                    <td class="text-center" style="font-size:16px;font-weight:800;">{{ kazgasa_avg_rating }} ★</td>
+                                    <td class="text-center">
+                                        {% if itk_avg_rating >= kazgasa_avg_rating %}
+                                        <span class="badge" style="background:#d1fae5;color:#065f46;font-size:12px;">ИТК лидер</span>
+                                        {% else %}
+                                        <span class="badge" style="background:#eff6ff;color:#1e40af;font-size:12px;">КАЗГАСА лидер</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comparison KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card" style="border-left:4px solid #1a56db;">
+            <div class="card-body p-4">
+                <div style="font-size:12px;font-weight:700;color:#1a56db;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">ИТК — Сильные стороны</div>
+                <ul style="font-size:13px;color:#334155;padding-left:18px;margin:0;line-height:2;">
+                    <li>Профессиональные и лояльные преподаватели</li>
+                    <li>Отсутствие коррупции — взятки исключены</li>
+                    <li>Доступная цена обучения по Алматы</li>
+                    <li>Хорошая психологическая атмосфера</li>
+                    <li>Активная студенческая жизнь</li>
+                    <li>IT-лаборатории с необходимым оборудованием</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card" style="border-left:4px solid #ef4444;">
+            <div class="card-body p-4">
+                <div style="font-size:12px;font-weight:700;color:#ef4444;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">ИТК — Зоны роста</div>
+                <ul style="font-size:13px;color:#334155;padding-left:18px;margin:0;line-height:2;">
+                    <li>Отсутствие нормальной столовой в здании</li>
+                    <li>Теснота — здание мало для числа студентов</li>
+                    <li>Внешний вид здания требует обновления</li>
+                    <li>Холодно зимой в отдельных кабинетах</li>
+                    <li>Слабое присутствие в социальных сетях</li>
+                    <li>Мало актуальных фото и информации в 2GIS</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== RECENT REVIEWS ========== -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="section-header">
+                    <div class="section-title">Последние отзывы (ИТК)</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <select id="filterSentiment" onchange="filterReviews()" class="form-select form-select-sm" style="width:auto;font-size:12px;border-radius:8px;">
+                            <option value="">Все тональности</option>
+                            <option value="positive">✅ Позитивные</option>
+                            <option value="negative">❌ Негативные</option>
+                            <option value="neutral">ℹ️ Нейтральные</option>
+                        </select>
+                        <select id="filterSource" onchange="filterReviews()" class="form-select form-select-sm" style="width:auto;font-size:12px;border-radius:8px;">
+                            <option value="">Все источники</option>
+                            <option value="2gis">2GIS</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="google">Google Maps</option>
+                            <option value="forum">Форум</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="reviewsList">
+                    {% for r in recent_reviews %}
+                    <div class="review-item">
+                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                            <span class="review-author">{{ r.author }}</span>
+                            <span class="review-source">{{ r.get_source_display }}</span>
+                            <span class="badge {% if r.sentiment == 'positive' %}badge-positive{% elif r.sentiment == 'negative' %}badge-negative{% else %}badge-neutral{% endif %} px-2">
+                                {{ r.get_sentiment_display }}
+                            </span>
+                            {% if r.is_suspicious %}
+                            <span class="badge badge-suspicious px-2">⚠️ Подозрительный</span>
+                            {% endif %}
+                            {% if r.rating %}
+                            <span class="stars">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+                            {% endif %}
+                        </div>
+                        <div class="review-text">{{ r.text }}</div>
+                        <div style="font-size:11px;color:var(--muted);">{{ r.date }} · {{ r.get_category_display }}</div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;color:var(--muted);padding:30px 0;font-size:14px;">Нет отзывов</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== IMPROVEMENTS ========== -->
+<div id="section-improvements" style="scroll-margin-top:80px;"></div>
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="section-title mb-3"><i class="bi bi-lightbulb-fill me-2" style="color:#f59e0b;"></i>Рекомендации по улучшению</div>
+                <ul class="nav nav-tabs mb-4" id="impTabs">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#tab2gis">
+                            <i class="bi bi-geo-alt-fill me-1"></i>2GIS
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#tabIG">
+                            <i class="bi bi-instagram me-1"></i>Instagram
+                        </a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tab2gis">
+                        <div class="row g-2">
+                            {% for imp in improvements_2gis %}
+                            <div class="col-md-6">
+                                <div class="improvement-card {% if imp.is_done %}done{% endif %}">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <span class="imp-title">
+                                            {% if imp.is_done %}<s>{{ imp.title }}</s>{% else %}{{ imp.title }}{% endif %}
+                                        </span>
+                                        <span class="priority-{{ imp.priority }}">
+                                            {% if imp.priority == 'high' %}🔴{% elif imp.priority == 'medium' %}🟡{% else %}🟢{% endif %}
+                                            {{ imp.get_priority_display }}
+                                        </span>
+                                    </div>
+                                    <div class="imp-desc">{{ imp.description }}</div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12"><p class="text-muted">Нет рекомендаций</p></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabIG">
+                        <div class="row g-2">
+                            {% for imp in improvements_ig %}
+                            <div class="col-md-6">
+                                <div class="improvement-card {% if imp.is_done %}done{% endif %}">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <span class="imp-title">
+                                            {% if imp.is_done %}<s>{{ imp.title }}</s>{% else %}{{ imp.title }}{% endif %}
+                                        </span>
+                                        <span class="priority-{{ imp.priority }}">
+                                            {% if imp.priority == 'high' %}🔴{% elif imp.priority == 'medium' %}🟡{% else %}🟢{% endif %}
+                                            {{ imp.get_priority_display }}
+                                        </span>
+                                    </div>
+                                    <div class="imp-desc">{{ imp.description }}</div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12"><p class="text-muted">Нет рекомендаций</p></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== CHARTS JS ========== -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // 1. Sentiment by source (stacked bar)
+    new Chart(document.getElementById('sentimentBySourceChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ source_labels|safe }},
+            datasets: [
+                { label: 'Позитивные', data: {{ source_positive|safe }}, backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 4 },
+                { label: 'Нейтральные', data: {{ source_neutral|safe }}, backgroundColor: 'rgba(14,165,233,0.75)', borderRadius: 4 },
+                { label: 'Негативные', data: {{ source_negative|safe }}, backgroundColor: 'rgba(239,68,68,0.8)', borderRadius: 4 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { font: { size: 12, family: 'Manrope' }, usePointStyle: true } } },
+            scales: {
+                x: { stacked: true, grid: { display: false } },
+                y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+            }
+        }
+    });
+
+    // 2. Overall sentiment doughnut
+    new Chart(document.getElementById('overallSentimentChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Позитивные', 'Негативные', 'Нейтральные'],
+            datasets: [{
+                data: [{{ itk_positive }}, {{ itk_negative }}, {{ itk_neutral }}],
+                backgroundColor: ['#10b981', '#ef4444', '#0ea5e9'],
+                borderWidth: 2, borderColor: '#fff',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                            const pct = (ctx.parsed / total * 100).toFixed(1);
+                            return ' ' + ctx.label + ': ' + ctx.parsed + ' (' + pct + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 3. Category ratings horizontal bar
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ cat_labels|safe }},
+            datasets: [{
+                label: 'Средняя оценка',
+                data: {{ cat_avg|safe }},
+                backgroundColor: [
+                    'rgba(239,68,68,0.8)', 'rgba(16,185,129,0.85)',
+                    'rgba(26,86,219,0.8)', 'rgba(245,158,11,0.8)', 'rgba(139,92,246,0.8)'
+                ],
+                borderRadius: 6, borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { beginAtZero: true, max: 5, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+
+    // 4. Radar chart comparison
+    new Chart(document.getElementById('radarChart'), {
+        type: 'radar',
+        data: {
+            labels: {{ radar_labels|safe }},
+            datasets: [
+                {
+                    label: 'ИТК',
+                    data: {{ radar_itk|safe }},
+                    backgroundColor: 'rgba(26,86,219,0.15)',
+                    borderColor: '#1a56db',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#1a56db',
+                    pointRadius: 4
+                },
+                {
+                    label: 'КАЗГАСА',
+                    data: {{ radar_kazgasa|safe }},
+                    backgroundColor: 'rgba(239,68,68,0.1)',
+                    borderColor: '#ef4444',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#ef4444',
+                    pointRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { font: { size: 12, family: 'Manrope' }, usePointStyle: true } } },
+            scales: {
+                r: {
+                    beginAtZero: true, max: 5,
+                    ticks: { stepSize: 1, font: { size: 10 } },
+                    grid: { color: 'rgba(0,0,0,0.08)' },
+                    pointLabels: { font: { size: 11, family: 'Manrope', weight: '600' } }
+                }
+            }
+        }
+    });
+
+    // 5. Instagram activity line chart
+    const igMonths = {{ ig_months|safe }};
+    const igLikes = {{ ig_likes|safe }};
+    if (igMonths.length > 0) {
+        new Chart(document.getElementById('igActivityChart'), {
+            type: 'line',
+            data: {
+                labels: igMonths,
+                datasets: [{
+                    label: 'Публикации',
+                    data: igLikes,
+                    borderColor: '#e1306c',
+                    backgroundColor: 'rgba(225,48,108,0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#e1306c',
+                    borderWidth: 2.5
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                }
+            }
+        });
+    }
+
+    // Filter reviews
+    window.filterReviews = async function() {
+        const sentiment = document.getElementById('filterSentiment').value;
+        const source = document.getElementById('filterSource').value;
+        const resp = await fetch('/api/reviews/?sentiment=' + sentiment + '&source=' + source);
+        const data = await resp.json();
+        const list = document.getElementById('reviewsList');
+        if (!data.reviews.length) {
+            list.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:30px 0;">Нет отзывов по фильтру</div>';
+            return;
+        }
+        const sentColors = { positive: 'badge-positive', negative: 'badge-negative', neutral: 'badge-neutral' };
+        const sentNames = { positive: 'Позитивный', negative: 'Негативный', neutral: 'Нейтральный' };
+        const srcNames = { '2gis': '2GIS', instagram: 'Instagram', google: 'Google Maps', forum: 'Форум' };
+        list.innerHTML = data.reviews.map(r => `
+            <div class="review-item">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                    <span class="review-author">${r.author}</span>
+                    <span class="review-source">${srcNames[r.source] || r.source}</span>
+                    <span class="badge ${sentColors[r.sentiment]} px-2">${sentNames[r.sentiment]}</span>
+                    ${r.rating ? '<span class="stars">' + '★'.repeat(r.rating) + '☆'.repeat(5-r.rating) + '</span>' : ''}
+                </div>
+                <div class="review-text">${r.text}</div>
+                <div style="font-size:11px;color:var(--muted);">${r.date}</div>
+            </div>
+        `).join('');
+    };
+});
+</script>
+{% endblock %}
